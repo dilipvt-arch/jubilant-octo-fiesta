@@ -1,0 +1,82 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Project {
+  id              String          @id @default(cuid())
+  name            String
+  description     String?
+  createdAt       DateTime        @default(now())
+  documents       Document[]
+  provisions      Provision[]
+  inconsistencies Inconsistency[]
+}
+
+model Document {
+  id         String   @id @default(cuid())
+  projectId  String
+  project    Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  filename   String
+  kind       String // "instruction" | "correspondence"
+  sourceDate DateTime // date the instruction/email was sent — drives chronological ordering
+  sender     String?
+  subject    String?
+  rawText    String
+  status     String   @default("processed") // "processing" | "processed" | "error"
+  errorMessage String?
+  createdAt  DateTime @default(now())
+
+  entries InstructionEntry[]
+
+  @@index([projectId])
+}
+
+model Provision {
+  id         String   @id @default(cuid())
+  projectId  String
+  project    Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  identifier String // normalized key, e.g. "clause-5" or "definitions"
+  title      String // display title, e.g. "Clause 5 — Commencement"
+  createdAt  DateTime @default(now())
+
+  entries         InstructionEntry[]
+  inconsistencies Inconsistency[]
+
+  @@unique([projectId, identifier])
+  @@index([projectId])
+}
+
+model InstructionEntry {
+  id            String    @id @default(cuid())
+  provisionId   String
+  provision     Provision @relation(fields: [provisionId], references: [id], onDelete: Cascade)
+  documentId    String
+  document      Document  @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  action        String // "add" | "amend" | "delete" | "clarify" | "retain" | "query"
+  summary       String
+  quotedText    String?
+  effectiveDate DateTime // denormalized copy of document.sourceDate, for ordering
+  createdAt     DateTime  @default(now())
+
+  @@index([provisionId])
+  @@index([documentId])
+}
+
+model Inconsistency {
+  id          String    @id @default(cuid())
+  projectId   String
+  project     Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  provisionId String
+  provision   Provision @relation(fields: [provisionId], references: [id], onDelete: Cascade)
+  description String
+  severity    String // "low" | "medium" | "high"
+  entryIdsJson String // JSON-encoded array of InstructionEntry ids involved
+  createdAt   DateTime  @default(now())
+
+  @@index([provisionId])
+}

@@ -1,0 +1,20 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --navy: #1e2a44;
+  --navy-light: #2f4066;
+  --parchment: #faf8f3;
+  --gold: #a9812f;
+  --border: #e2ddd0;
+}
+
+body {
+  background-color: var(--parchment);
+  color: #1b1b1f;
+}
+
+.badge {
+  @apply inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium;
+}
